@@ -202,10 +202,10 @@ sequenceDiagram
 flowchart TD
     Start[Incoming HTTP Request] --> PathCheck{Request Path Analysis}
     
-    PathCheck -->|"/internal/**"| BasicChainCheck[Basic Auth Chain - Order 1]
-    PathCheck -->|"/api/**"| OAuth2ChainCheck[OAuth2 Chain - Order 2]
-    PathCheck -->|"/actuator/**"| ActuatorCheck[Actuator Endpoints]
-    PathCheck -->|"Other paths"| DefaultSecurity[Default Security Chain]
+    PathCheck -->|/internal/**| BasicChainCheck[Basic Auth Chain - Order 1]
+    PathCheck -->|/api/**| OAuth2ChainCheck[OAuth2 Chain - Order 2]
+    PathCheck -->|/actuator/**| ActuatorCheck[Actuator Endpoints]
+    PathCheck -->|Other paths| DefaultSecurity[Default Security Chain]
     
     %% Basic Auth Chain Flow
     BasicChainCheck --> BasicAuthPresent{Authorization: Basic Header?}
@@ -216,9 +216,9 @@ flowchart TD
     BasicValidate -->|Valid| BasicAPICheck{Request Path Check}
     BasicValidate -->|Invalid| BasicAuth401
     
-    BasicAPICheck -->|"/internal/user"| InternalUserEndpoint[GET /internal/user]
-    BasicAPICheck -->|"/internal/user/token"| InternalTokenEndpoint[GET /internal/user/token]
-    BasicAPICheck -->|"/api/**"| BasicDeny403[403 - Path Denied by Basic Chain]
+    BasicAPICheck -->|/internal/user| InternalUserEndpoint[GET /internal/user]
+    BasicAPICheck -->|/internal/user/token| InternalTokenEndpoint[GET /internal/user/token]
+    BasicAPICheck -->|/api/**| BasicDeny403[403 - Path Denied by Basic Chain]
     
     InternalUserEndpoint --> InternalUserResponse[UserDto JSON Response]
     InternalTokenEndpoint --> InternalTokenResponse[Plain Text: TOKEN123]
@@ -228,20 +228,20 @@ flowchart TD
     JWTPresent -->|Yes| JWTDecode[JWT Signature Validation]
     JWTPresent -->|No| JWT401[401 - WWW-Authenticate: Bearer]
     
-    JWTDecode --> JWTValidate{Valid RSA Signature & Claims?}
+    JWTDecode --> JWTValidate{Valid RSA Signature &amp; Claims?}
     JWTValidate -->|Valid| OAuth2PathCheck{Request Path Check}
     JWTValidate -->|Invalid| JWT401
     
-    OAuth2PathCheck -->|"/api/user"| APIUserEndpoint[GET /api/user]
-    OAuth2PathCheck -->|"/api/user/token"| APITokenEndpoint[GET /api/user/token]
-    OAuth2PathCheck -->|"/internal/**"| OAuth2Deny403[403 - Path Denied by OAuth2 Chain]
-    OAuth2PathCheck -->|"/actuator/**"| ActuatorAllow[Actuator Access Permitted]
+    OAuth2PathCheck -->|/api/user| APIUserEndpoint[GET /api/user]
+    OAuth2PathCheck -->|/api/user/token| APITokenEndpoint[GET /api/user/token]
+    OAuth2PathCheck -->|/internal/**| OAuth2Deny403[403 - Path Denied by OAuth2 Chain]
+    OAuth2PathCheck -->|/actuator/**| ActuatorAllow[Actuator Access Permitted]
     
     APIUserEndpoint --> APIUserResponse[Plain Text: User Subject]
-    APITokenEndpoint --> PreAuthorizeCheck{@PreAuthorize Check}
+    APITokenEndpoint --> PreAuthorizeCheck{&#64;PreAuthorize Check}
     
-    PreAuthorizeCheck -->|isFullyAuthenticated() = true| APITokenResponse[Plain Text: USER_TOKEN123]
-    PreAuthorizeCheck -->|isFullyAuthenticated() = false| PreAuth403[403 - Insufficient Privileges]
+    PreAuthorizeCheck -->|isFullyAuthenticated&#40;&#41; &#61; true| APITokenResponse[Plain Text: USER_TOKEN123]
+    PreAuthorizeCheck -->|isFullyAuthenticated&#40;&#41; &#61; false| PreAuth403[403 - Insufficient Privileges]
     
     %% Actuator Flow
     ActuatorCheck --> ActuatorAllow
@@ -264,6 +264,7 @@ flowchart TD
     class InternalUserResponse,InternalTokenResponse,APIUserResponse,APITokenResponse,ActuatorResponse,DefaultAllow successResponse
     class BasicAuth401,JWT401,BasicDeny403,OAuth2Deny403,PreAuth403,DefaultAuth401 errorResponse
     class BasicValidate,JWTValidate,PreAuthorizeCheck securityCheck
+
 ```
 
 ## Request/Response Examples with Complete HTTP Details
@@ -413,7 +414,7 @@ flowchart TD
     end
     
     subgraph "Enhanced Authorization"
-        MethodSecurity[@PreAuthorize with SpEL]
+        MethodSecurity[&#64;PreAuthorize with SpEL]
         CustomExpressions[Custom security expressions]
         DataFiltering[Row-level security]
         APIRateLimit[Rate limiting by user role]
@@ -423,7 +424,7 @@ flowchart TD
         DataFiltering --> APIRateLimit
     end
     
-    subgraph "Observability & Security"
+    subgraph "Observability &amp; Security"
         SecurityEvents[Spring Security Events]
         AuditLog[Comprehensive audit logging]
         Metrics[Prometheus security metrics]
@@ -453,6 +454,7 @@ flowchart TD
     class JWTValidator,ClaimsProcessor,TokenBlacklist,RefreshToken advanced
     class MethodSecurity,CustomExpressions,DataFiltering,APIRateLimit security
     class SecurityEvents,AuditLog,Metrics,AlertSystem observability
+
 ```
 
 ### Multi-Tenant Architecture Extension
@@ -573,21 +575,22 @@ curl -X GET "http://localhost:8080/internal/user" \
 ### Security Filter Chains
 ```mermaid
 graph LR
-    subgraph "Chain Priority & Path Matching"
-        Order1[Basic Auth Chain<br/>@Order(1)<br/>securityMatcher("/internal/**")]
-        Order2[OAuth2 Chain<br/>@Order(2)<br/>securityMatcher("/api/**")]
+    subgraph "Chain Priority and Path Matching"
+        Order1[Basic Auth Chain<br/>Order 1]
+        Order2[OAuth2 Chain<br/>Order 2]
         Default[Default Security<br/>Other paths]
     end
     
     subgraph "Path Isolation Rules"
-        BasicDeny[Basic Chain denies<br/>"/api/**" requests]
-        OAuth2Deny[OAuth2 Chain denies<br/>"/internal/**" requests]
-        ActuatorPermit[OAuth2 Chain permits<br/>"/actuator/**" requests]
+        BasicDeny[Basic Chain denies]
+        OAuth2Deny[OAuth2 Chain denies]
+        ActuatorPermit[OAuth2 Chain permits]
     end
     
-    Order1 --> BasicDeny
-    Order2 --> OAuth2Deny
-    Order2 --> ActuatorPermit
+    %% show the patterns on the edges (safer)
+    Order1 -->|/api/**| BasicDeny
+    Order2 -->|/internal/**| OAuth2Deny
+    Order2 -->|/actuator/**| ActuatorPermit
     
     classDef chain fill:#e1f5fe,stroke:#0277bd,stroke-width:2px
     classDef rule fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
